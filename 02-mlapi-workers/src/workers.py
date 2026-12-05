@@ -2,52 +2,13 @@
 
 import os
 import logging
-from pathlib import Path
-
 import numpy as np
+
 from apscheduler.schedulers.background import BackgroundScheduler, BlockingScheduler
 
 from src.db_adapter import DBAdapter
 from src.model_wrapper import ModelWrapper
-
-## ----------------------------------------
-
-
-def read_secret_file(filepath_var):
-    ## Utility function to read a secret file and return a local variable
-    res = None
-    try:
-        path = Path(os.getenv(filepath_var))
-        with open(path, "r") as f:
-            res = f.read().strip()
-
-    except Exception as e:
-        raise RuntimeError(
-            f"Missing or unreadable secret file at {filepath_var}"
-        ) from e
-
-    if res:
-        return res
-    else:
-        raise RuntimeError(f"Empty file without a secret at {filepath_var}")
-
-
-## ----------------------------------------
-
-
-def read_env_list(list_var, default=None):
-    ## Utility function to read and convert a list from an environmental variable
-    res = [
-        item.strip(" ")
-        for item in str(os.getenv(list_var, "")).strip("([ ])").split(",")
-        if item != ""
-    ]
-
-    if res:
-        return res
-    else:
-        return default
-
+from src.utils import read_secret_file, read_env_list
 
 ## ----------------------------------------
 
@@ -128,7 +89,7 @@ def start_workers():
 
     ## ----------------------------------------
 
-    ## Lightweight tasks in coalescing threads
+    ## High-frequency tasks with low CPU usage -> in coalescing threads
     thread_scheduler.add_job(
         task_high_frequency_prediction,
         id="task_high_frequency_prediction",
@@ -140,7 +101,7 @@ def start_workers():
     )
     logging.warning("task_high_frequency_prediction added to thread_scheduler")
 
-    ## Heavyweight tasks in coalescing processes
+    ## Low-frequency tasks with high CPU usage -> in coalescing processes
     process_scheduler.add_job(
         task_low_frequency_cleanup,
         id="task_low_frequency_cleanup",
@@ -152,7 +113,7 @@ def start_workers():
     )
     logging.warning("task_low_frequency_cleanup  added to process_scheduler")
 
-    ## Scheduled tasks in cron-based processes with grace time
+    ## Daily scheduled tasks -> in cron-based processes with grace time
     process_scheduler.add_job(
         task_daily_summary_email,
         id="task_daily_summary_email",
@@ -165,6 +126,7 @@ def start_workers():
     )
     logging.warning("task_daily_summary_email added to process_scheduler")
 
+    ## Independent tasks -> also in cron-based processes with grace time
     process_scheduler.add_job(
         task_daily_fetch_url,
         id="task_daily_fetch_url",
@@ -295,3 +257,6 @@ def task_daily_fetch_url(db_adapter, url_list):
 
     except Exception as e:
         logging.error("daily summary email error=%s", str(e))
+
+
+## ----------------------------------------

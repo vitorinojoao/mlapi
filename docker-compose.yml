@@ -60,7 +60,7 @@ services:
       DB_POOL_WORKERS: 2
       DB_POOL_TIMEOUT: 20
       APPB_FEATURE_ENCODING_FILE: ./resources/categorical_feature_encoding.csv
-      APPB_MODEL_FILE: ./resources/fast_ml_model.joblib
+      APPB_MODEL_FILE: ./resources/ml_model_for_light_tasks.joblib
       APPB_MODEL_CLASS_NAMES_LIST: "[]"
       REDIS_HOST: redis
       REDIS_PASSWORD_FILE: /run/secrets/cache_password
@@ -143,7 +143,7 @@ services:
       DB_POOL_MAX_CONNECTIONS: 10
       DB_POOL_WORKERS: 2
       DB_POOL_TIMEOUT: 20
-      WRKR_MODEL_FILE: ./resources/slow_ml_model.joblib
+      WRKR_MODEL_FILE: ./resources/ml_model_for_heavy_tasks.joblib
       WRKR_MODEL_CLASS_NAMES_LIST: "[]"
       WRKR_SCHEDULER_MAX_THREADS: 10
       WRKR_SCHEDULER_MAX_PROCESSES: 3

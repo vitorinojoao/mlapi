@@ -1,10 +1,10 @@
-"""blueprint_model"""
+"""model_blueprint"""
 
 from flask import Blueprint, current_app, request, jsonify
 from flask_security import auth_required, roles_accepted
 
 
-def create_blueprint_model(
+def register_model_blueprint(
     app,
     limiter,
     feature_encoder,

@@ -1,10 +1,10 @@
-"""blueprint_tasks"""
+"""tasks_blueprint"""
 
 from flask import Blueprint, current_app, request, jsonify
 from flask_security import auth_required, roles_accepted, current_user
 
 
-def create_blueprint_tasks(
+def register_tasks_blueprint(
     app,
     limiter,
     db_data_adapter,

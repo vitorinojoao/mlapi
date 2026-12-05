@@ -26,7 +26,7 @@ WORKDIR /app
 
 COPY --chown=10001:10001 requirements.txt ./requirements.txt
 COPY --chown=10001:10001 run-app.py ./run-app.py
-COPY --chown=10001:10001 source ./source
+COPY --chown=10001:10001 src ./src
 COPY --chown=10001:10001 resources ./resources
 
 ## Install package dependencies
