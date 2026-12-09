@@ -5,10 +5,10 @@ server {
     listen 80;
     listen [::]:80;
 
-    server_name ${ARG_NGINX_DOMAIN} ${ARG_NGINX_IP};
+    server_name ${ARG_PROXY_DOMAIN} ${ARG_PROXY_IP};
 
     server_tokens off;
-    client_max_body_size ${ARG_NGINX_BODY_SIZE};
+    client_max_body_size ${ARG_MAX_BODY_BYTES}b;
     client_header_timeout 10s;
     client_body_timeout 10s;
     keepalive_timeout 15s;
@@ -32,7 +32,7 @@ server {
     proxy_buffering on;
 
     location / {
-        proxy_pass http://${ARG_APP_SERVICE}:${ARG_APP_PORT};
+        proxy_pass http://${ARG_APP_HOST}:${ARG_APP_PORT};
     }
 }
 
@@ -51,7 +51,7 @@ server {
     listen 443 ssl;
     listen [::]:443 ssl;
 
-    server_name ${ARG_NGINX_DOMAIN} ${ARG_NGINX_IP};
+    server_name ${ARG_PROXY_DOMAIN} ${ARG_PROXY_IP};
 
     ssl_certificate /etc/nginx/tls/server.crt;
     ssl_certificate_key /etc/nginx/tls/server.key;
@@ -62,7 +62,7 @@ server {
     ssl_session_tickets off;
 
     server_tokens off;
-    client_max_body_size ${ARG_NGINX_BODY_SIZE};
+    client_max_body_size ${ARG_MAX_BODY_BYTES}b;
     client_header_timeout 10s;
     client_body_timeout 10s;
     keepalive_timeout 15s;
@@ -86,7 +86,7 @@ server {
     proxy_buffering on;
 
     location / {
-        proxy_pass http://${ARG_APP_SERVICE}:${ARG_APP_PORT};
+        proxy_pass http://${ARG_APP_HOST}:${ARG_APP_PORT};
     }
 }
 

@@ -42,54 +42,58 @@ services:
     build:
       context: ./01-mlapi-app
       args:
-        APP_PORT: "${APP_PORT:?Set APP_PORT in .env}"
-        ARG_APP_WORKERS: "${ARG_APP_WORKERS:-3}"
-        ARG_APP_TIMEOUT: "${ARG_APP_TIMEOUT:-30}"
-        ARG_APP_GRACEFUL: "${ARG_APP_GRACEFUL:-10}"
+        APP_PORT: ${DOTENV_APP_PORT:?Set DOTENV_APP_PORT in .env}
+        ARG_APP_WORKERS: 3
+        ARG_APP_TIMEOUT: 30
+        ARG_APP_GRACEFUL: 10
     environment:
+      ## DB_AUTH and DB_DATA adapters configuration
       DB_HOST: db-service
-      DB_PORT: "${DB_PORT:?Set DB_PORT in .env}"
-      DB_AUTH_NAME: "${DB_AUTH_NAME:?Set DB_AUTH_NAME in .env}"
-      DB_AUTH_USER: "${DB_AUTH_USER:?Set DB_AUTH_USER in .env}"
+      DB_PORT: ${DOTENV_DB_PORT:?Set DOTENV_DB_PORT in .env}
+      DB_AUTH_URI_DRIVER: "postgresql+psycopg"
+      DB_AUTH_NAME: ${DOTENV_DB_AUTH_NAME:?Set DOTENV_DB_AUTH_NAME in .env}
+      DB_AUTH_USER: ${DOTENV_DB_AUTH_USER:?Set DOTENV_DB_AUTH_USER in .env}
       DB_AUTH_PASSWORD_FILE: /run/secrets/db_auth_password
-      DB_DATA_NAME: "${DB_DATA_NAME:?Set DB_DATA_NAME in .env}"
-      DB_DATA_USER: "${DB_DATA_USER:?Set DB_DATA_USER in .env}"
+      DB_DATA_NAME: ${DOTENV_DB_DATA_NAME:?Set DOTENV_DB_DATA_NAME in .env}
+      DB_DATA_USER: ${DOTENV_DB_DATA_USER:?Set DOTENV_DB_DATA_USER in .env}
       DB_DATA_PASSWORD_FILE: /run/secrets/db_data_password
       DB_POOL_MIN_CONNECTIONS: 3
       DB_POOL_MAX_CONNECTIONS: 10
       DB_POOL_WORKERS: 2
       DB_POOL_TIMEOUT: 20
-      APPB_FEATURE_ENCODING_FILE: ./resources/categorical_feature_encoding.csv
-      APPB_MODEL_FILE: ./resources/ml_model_for_light_tasks.joblib
-      APPB_MODEL_CLASS_NAMES_LIST: "[]"
-      REDIS_HOST: redis
-      REDIS_PASSWORD_FILE: /run/secrets/cache_password
-      TRUSTED_HOSTS: ${DOMAIN:-api.home.arpa},${IP_ADDRESS:-127.0.0.1},localhost,127.0.0.1
-      FLASK_SECRET_KEY_FILE: /run/secrets/flask_secret_key
+      ## Cache configuration
+      CACHE_HOST: cache-service
+      CACHE_PORT: ${DOTENV_CACHE_PORT:?Set DOTENV_CACHE_PORT in .env}
+      CACHE_URI_DRIVER: "redis"
+      CACHE_PASSWORD_FILE: /run/secrets/cache_password
+      ## Security configuration
+      SECURITY_MAX_CONTENT_LENGTH: ${DOTENV_INBOUND_MAX_BODY_BYTES:?Set DOTENV_INBOUND_MAX_BODY_BYTES in .env}
+      SECURITY_TRUSTED_HOSTS: localhost,127.0.0.1,${DOTENV_INBOUND_DOMAIN:?Set DOTENV_INBOUND_DOMAIN in .env},${DOTENV_INBOUND_IP:?Set DOTENV_INBOUND_IP in .env}
+      SECURITY_SECRET_KEY_FILE: /run/secrets/flask_secret_key
       SECURITY_PASSWORD_SALT_FILE: /run/secrets/security_password_salt
-      INITIAL_ADMIN_EMAIL: ${INITIAL_ADMIN_EMAIL:-admin@example.invalid}
-      INITIAL_ADMIN_PASSWORD_FILE: /run/secrets/initial_admin_password
-      SECURITY_TOKEN_TTL_SECONDS: ${SECURITY_TOKEN_TTL_SECONDS:-900}
-      SECURITY_PASSWORD_LENGTH_MIN: ${SECURITY_PASSWORD_LENGTH_MIN:-14}
-      SECURITY_PASSWORD_LENGTH_MAX: ${SECURITY_PASSWORD_LENGTH_MAX:-128}
-      SECURITY_ZXCVBN_MINIMUM_SCORE: ${SECURITY_ZXCVBN_MINIMUM_SCORE:-3}
-      AUTH_FAILURE_LOCKOUT_THRESHOLD: ${AUTH_FAILURE_LOCKOUT_THRESHOLD:-5}
-      AUTH_FAILURE_LOCKOUT_SECONDS: ${AUTH_FAILURE_LOCKOUT_SECONDS:-900}
-      MAX_REQUEST_BYTES: ${MAX_REQUEST_BYTES:-2000000}
-      RATE_LIMIT_ENABLED: ${RATE_LIMIT_ENABLED:-true}
-      RATE_LIMIT_STRATEGY: ${RATE_LIMIT_STRATEGY:-moving-window}
-      RATE_LIMIT_DEFAULT: ${RATE_LIMIT_DEFAULT:-120 per minute}
-      RATE_LIMIT_GLOBAL: ${RATE_LIMIT_GLOBAL:-600 per minute}
-      RATE_LIMIT_META: ${RATE_LIMIT_META:-10 per hour}
-      RATE_LIMIT_LOGIN: ${RATE_LIMIT_LOGIN:-5 per minute}
-      RATE_LIMIT_AUTH_MUTATIONS: ${RATE_LIMIT_AUTH_MUTATIONS:-20 per minute}
-      RATE_LIMIT_CREDENTIAL_CHANGES: ${RATE_LIMIT_CREDENTIAL_CHANGES:-5 per hour}
-      RATE_LIMIT_TASK_SUBMIT: ${RATE_LIMIT_TASK_SUBMIT:-10 per minute}
-      RATE_LIMIT_READS: ${RATE_LIMIT_READS:-120 per minute}
-      RATE_LIMIT_ADMIN_READS: ${RATE_LIMIT_ADMIN_READS:-30 per minute}
-      RATE_LIMIT_ADMIN_MUTATIONS: ${RATE_LIMIT_ADMIN_MUTATIONS:-10 per minute}
-      RATE_LIMIT_HEADERS_ENABLED: ${RATE_LIMIT_HEADERS_ENABLED:-false}
-      RATE_LIMIT_KEY_PREFIX: ${RATE_LIMIT_KEY_PREFIX:-secure-task-api}
+      SECURITY_PERMANENT_SESSION_LIFETIME: 2592000
+      SECURITY_TOKEN_TTL_SECONDS: 900
+      SECURITY_PASSWORD_LENGTH_MIN: 16
+      SECURITY_PASSWORD_LENGTH_MAX: 128
+      SECURITY_ZXCVBN_MINIMUM_SCORE: 3
+      ## Global rate limiting configuration
+      RATE_LIMIT_ENABLED: true
+      RATE_LIMIT_HEADERS_ENABLED: false
+      RATE_LIMIT_KEY_PREFIX: app-service
+      RATE_LIMIT_STRATEGY: moving-window
+      RATE_LIMIT_DEFAULT: "120 per minute"
+      RATE_LIMIT_META: "60 per minute"
+      ## Custom rate limiting configuration
+      V_RATE_LIMIT_LOGIN_ROUTE: "10 per minute"
+      # V_RATE_LIMIT_AUTH_ADMIN_BLUEPRINT: "60 per minute"
+      # V_RATE_LIMIT_AUTH_BLUEPRINT: "60 per minute"
+      # V_RATE_LIMIT_MODEL_BLUEPRINT: "60 per minute"
+      # V_RATE_LIMIT_TASKS_BLUEPRINT: "60 per minute"
+      # V_RATE_LIMIT_TASKS_MANAGER_BLUEPRINT: "60 per minute"
+      ## Custom app configuration
+      V_APP_FEATURE_ENCODING_FILE: ./resources/categorical_feature_encoding.csv
+      V_APP_MODEL_FILE: ./resources/ml_model_for_light_tasks.joblib
+      V_APP_MODEL_CLASS_NAMES_LIST: "[]"
     secrets:
       - db_auth_password
       - db_data_password
@@ -98,7 +102,7 @@ services:
       - edge-network
       - isolated-network
     expose:
-      - "${APP_PORT:?Set APP_PORT in .env}"
+      - ${DOTENV_APP_PORT:?Set DOTENV_APP_PORT in .env}
     tmpfs:
       - /tmp:size=128m,mode=1777
       - /run:size=16m,mode=0755
@@ -106,7 +110,7 @@ services:
     cap_drop: [ ALL ]
     security_opt: [ no-new-privileges:true ]
     healthcheck:
-      test: [ "CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.getenv('APP_PORT')}/health\", timeout=5)" ]
+      test: [ "CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['APP_PORT']}/health\", timeout=5)" ]
       start_period: 60s
       start_interval: 5s
       interval: 60s
@@ -134,28 +138,30 @@ services:
     build:
       context: ./02-mlapi-workers
     environment:
+      ## DB_DATA adapter configuration
       DB_HOST: db-service
-      DB_PORT: "${DB_PORT:?Set DB_PORT in .env}"
-      DB_DATA_NAME: "${DB_DATA_NAME:?Set DB_DATA_NAME in .env}"
-      DB_DATA_USER: "${DB_DATA_USER:?Set DB_DATA_USER in .env}"
+      DB_PORT: ${DOTENV_DB_PORT:?Set DOTENV_DB_PORT in .env}
+      DB_DATA_NAME: ${DOTENV_DB_DATA_NAME:?Set DOTENV_DB_DATA_NAME in .env}
+      DB_DATA_USER: ${DOTENV_DB_DATA_USER:?Set DOTENV_DB_DATA_USER in .env}
       DB_DATA_PASSWORD_FILE: /run/secrets/db_data_password
       DB_POOL_MIN_CONNECTIONS: 3
       DB_POOL_MAX_CONNECTIONS: 10
       DB_POOL_WORKERS: 2
       DB_POOL_TIMEOUT: 20
-      WRKR_MODEL_FILE: ./resources/ml_model_for_heavy_tasks.joblib
-      WRKR_MODEL_CLASS_NAMES_LIST: "[]"
-      WRKR_SCHEDULER_MAX_THREADS: 10
-      WRKR_SCHEDULER_MAX_PROCESSES: 3
-      WRKR_SCHEDULER_RESPAWN_PROCESSES: 100
-      WRKR_TASKS_ORDER_LAST_IN_FIRST_OUT: true
-      WRKR_TASKS_SUMMARY_HOURS: 24
-      WRKR_TASKS_PENDING_TIME_TO_LIVE: 3600
-      WRKR_TASKS_DONE_TIME_TO_LIVE: 172800
-      WRKR_INPUT_DATA_TIME_TO_LIVE: 1
-      WRKR_OUTPUT_RESULTS_TIME_TO_LIVE: 3600
-      WRKR_SEND_EMAIL_LIST: "[ admin@example.com ]"
-      WRKR_FETCH_URL_LIST: "[ https://example.com , http://192.0.2.1 ]"
+      ## Custom workers configuration
+      V_WRK_MODEL_FILE: ./resources/ml_model_for_heavy_tasks.joblib
+      V_WRK_MODEL_CLASS_NAMES_LIST: "[]"
+      V_WRK_SCHEDULER_MAX_THREADS: 10
+      V_WRK_SCHEDULER_MAX_PROCESSES: 3
+      V_WRK_SCHEDULER_RESPAWN_PROCESSES: 100
+      V_WRK_TASKS_ORDER_LAST_IN_FIRST_OUT: true
+      V_WRK_TASKS_SUMMARY_HOURS: 24
+      V_WRK_TASKS_PENDING_TIME_TO_LIVE: 3600
+      V_WRK_TASKS_DONE_TIME_TO_LIVE: 172800
+      V_WRK_INPUT_DATA_TIME_TO_LIVE: 1
+      V_WRK_OUTPUT_RESULTS_TIME_TO_LIVE: 3600
+      V_WRK_SEND_EMAIL_LIST: "[ admin@example.com ]"
+      V_WRK_FETCH_URL_LIST: "[ https://example.com , http://192.0.2.1 ]"
     secrets:
       - db_data_password
     init: true
@@ -193,13 +199,13 @@ services:
     build:
       context: ./03-mlapi-db
       args:
-        DB_PORT: "${DB_PORT:?Set DB_PORT in .env}"
+        DB_PORT: ${DOTENV_DB_PORT:?Set DOTENV_DB_PORT in .env}
     environment:
-      DB_AUTH_NAME: "${DB_AUTH_NAME:?Set DB_AUTH_NAME in .env}"
-      DB_AUTH_USER: "${DB_AUTH_USER:?Set DB_AUTH_USER in .env}"
+      DB_AUTH_NAME: ${DOTENV_DB_AUTH_NAME:?Set DOTENV_DB_AUTH_NAME in .env}
+      DB_AUTH_USER: ${DOTENV_DB_AUTH_USER:?Set DOTENV_DB_AUTH_USER in .env}
       DB_AUTH_PASSWORD_FILE: /run/secrets/db_auth_password
-      DB_DATA_NAME: "${DB_DATA_NAME:?Set DB_DATA_NAME in .env}"
-      DB_DATA_USER: "${DB_DATA_USER:?Set DB_DATA_USER in .env}"
+      DB_DATA_NAME: ${DOTENV_DB_DATA_NAME:?Set DOTENV_DB_DATA_NAME in .env}
+      DB_DATA_USER: ${DOTENV_DB_DATA_USER:?Set DOTENV_DB_DATA_USER in .env}
       DB_DATA_PASSWORD_FILE: /run/secrets/db_data_password
     secrets:
       - db_auth_password
@@ -209,7 +215,7 @@ services:
     networks:
       - isolated-network
     expose:
-      - "${DB_PORT:?Set DB_PORT in .env}"
+      - ${DOTENV_DB_PORT:?Set DOTENV_DB_PORT in .env}
     ## Note: PostgreSQL may need larger shared memory
     shm_size: 1g
     volumes:
@@ -245,8 +251,8 @@ services:
     build:
       context: ./04-mlapi-cache
     environment:
-      CACHE_PORT: "${CACHE_PORT:?Set CACHE_PORT in .env}"
-      CACHE_PASSWORD_FILE: /run/secrets/cache_password
+      ARG_CACHE_PORT: ${DOTENV_CACHE_PORT:?Set DOTENV_CACHE_PORT in .env}
+      ARG_CACHE_PASSWORD_FILE: /run/secrets/cache_password
     secrets:
       - cache_password
     ## Note: Redis needs init daemon to be disabled
@@ -254,7 +260,7 @@ services:
     networks:
       - isolated-network
     expose:
-      - "${CACHE_PORT:?Set CACHE_PORT in .env}"
+      - ${DOTENV_CACHE_PORT:?Set DOTENV_CACHE_PORT in .env}
     tmpfs:
       - /data:size=256m,mode=0700
       - /usr/local/etc/redis:size=1m,mode=0700
@@ -284,16 +290,16 @@ services:
     build:
       context: ./05-mlapi-proxy
     environment:
-      ARG_NGINX_DOMAIN: "${ARG_NGINX_DOMAIN:?Set ARG_NGINX_DOMAIN in .env}"
-      ARG_NGINX_IP: "${ARG_NGINX_IP:?Set ARG_NGINX_IP in .env}"
-      ARG_NGINX_BODY_SIZE: "10m"
-      APP_PORT: "${APP_PORT:?Set APP_PORT in .env}"
-      ARG_APP_SERVICE: "app-service"
+      ARG_PROXY_DOMAIN: ${DOTENV_INBOUND_DOMAIN:?Set DOTENV_INBOUND_DOMAIN in .env}
+      ARG_PROXY_IP: ${DOTENV_INBOUND_IP:?Set DOTENV_INBOUND_IP in .env}
+      ARG_APP_HOST: app-service
+      ARG_APP_PORT: ${DOTENV_APP_PORT:?Set DOTENV_APP_PORT in .env}
+      ARG_MAX_BODY_BYTES: ${DOTENV_INBOUND_MAX_BODY_BYTES:?Set DOTENV_INBOUND_MAX_BODY_BYTES in .env}
     init: true
     ## Port mapping for [INBOUND -> proxy] communication
     ports:
-      - "${ARG_NGINX_HTTP_PORT:-80}:80"
-      - "${ARG_NGINX_HTTPS_PORT:-443}:443"
+      - "${DOTENV_INBOUND_HTTP_PORT:?Set DOTENV_INBOUND_HTTP_PORT in .env}:80"
+      - "${DOTENV_INBOUND_HTTPS_PORT:?Set DOTENV_INBOUND_HTTPS_PORT in .env}:443"
     networks:
       - edge-network
     volumes:

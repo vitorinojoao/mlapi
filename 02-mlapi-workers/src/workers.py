@@ -21,25 +21,24 @@ def start_workers():
 
     ## Create an adapter for the DB_DATA connection pool
     db_adapter = DBAdapter(
-        db_host=os.getenv("DB_HOST"),
-        db_port=os.getenv("DB_PORT"),
-        db_name=os.getenv("DB_DATA_NAME"),
-        db_user=os.getenv("DB_DATA_USER"),
+        db_host=os.environ["DB_HOST"],
+        db_port=os.environ["DB_PORT"],
+        db_name=os.environ["DB_DATA_NAME"],
+        db_user=os.environ["DB_DATA_USER"],
         db_password=read_secret_file("DB_DATA_PASSWORD_FILE"),
-        db_pool_min=os.getenv("DB_POOL_MIN_CONNECTIONS"),
-        db_pool_max=os.getenv("DB_POOL_MAX_CONNECTIONS"),
-        db_pool_workers=os.getenv("DB_POOL_WORKERS"),
-        db_pool_timeout=os.getenv("DB_POOL_TIMEOUT"),
-        tasks_order_last_in_first_out=os.getenv(
-            "WRKR_TASKS_ORDER_LAST_IN_FIRST_OUT", "t"
-        )
-        .lower()
-        .startswith("t"),
-        tasks_summary_hours=os.getenv("WRKR_TASKS_SUMMARY_HOURS"),
-        tasks_pending_time_to_live=os.getenv("WRKR_TASKS_PENDING_TIME_TO_LIVE"),
-        tasks_done_time_to_live=os.getenv("WRKR_TASKS_DONE_TIME_TO_LIVE"),
-        input_data_time_to_live=os.getenv("WRKR_INPUT_DATA_TIME_TO_LIVE"),
-        output_results_time_to_live=os.getenv("WRKR_OUTPUT_RESULTS_TIME_TO_LIVE"),
+        db_pool_min=os.environ["DB_POOL_MIN_CONNECTIONS"],
+        db_pool_max=os.environ["DB_POOL_MAX_CONNECTIONS"],
+        db_pool_workers=os.environ["DB_POOL_WORKERS"],
+        db_pool_timeout=os.environ["DB_POOL_TIMEOUT"],
+        tasks_order_last_in_first_out=os.environ[
+            "V_WRK_TASKS_ORDER_LAST_IN_FIRST_OUT"
+        ].lower()
+        == "true",
+        tasks_summary_hours=os.environ["V_WRK_TASKS_SUMMARY_HOURS"],
+        tasks_pending_time_to_live=os.environ["V_WRK_TASKS_PENDING_TIME_TO_LIVE"],
+        tasks_done_time_to_live=os.environ["V_WRK_TASKS_DONE_TIME_TO_LIVE"],
+        input_data_time_to_live=os.environ["V_WRK_INPUT_DATA_TIME_TO_LIVE"],
+        output_results_time_to_live=os.environ["V_WRK_OUTPUT_RESULTS_TIME_TO_LIVE"],
     )
     logging.warning("db_adapter created")
 
@@ -47,16 +46,16 @@ def start_workers():
 
     ## Create a wrapper for an ML model
     model_wrapper = ModelWrapper(
-        model_filepath=os.getenv("WRKR_MODEL_FILE"),
-        class_names=read_env_list("WRKR_MODEL_CLASS_NAMES_LIST"),
+        model_filepath=os.environ["V_WRK_MODEL_FILE"],
+        class_names=read_env_list("V_WRK_MODEL_CLASS_NAMES_LIST"),
     )
     logging.warning("model_wrapper created")
 
     ## ----------------------------------------
 
     ## Read additional environmental variables
-    email_list = read_env_list("WRKR_SEND_EMAIL_LIST")
-    url_list = read_env_list("WRKR_FETCH_URL_LIST")
+    email_list = read_env_list("V_WRK_SEND_EMAIL_LIST")
+    url_list = read_env_list("V_WRK_FETCH_URL_LIST")
 
     ## ----------------------------------------
 
@@ -65,7 +64,7 @@ def start_workers():
         executors={
             "threadpool": {
                 "type": "threadpool",
-                "max_workers": int(os.getenv("WRKR_SCHEDULER_MAX_THREADS", "1")),
+                "max_workers": int(os.environ["V_WRK_SCHEDULER_MAX_THREADS"]),
             },
         }
     )
@@ -76,10 +75,10 @@ def start_workers():
         executors={
             "processpool": {
                 "type": "processpool",
-                "max_workers": int(os.getenv("WRKR_SCHEDULER_MAX_PROCESSES", "1")),
+                "max_workers": int(os.environ["V_WRK_SCHEDULER_MAX_PROCESSES"]),
                 "pool_kwargs": {
                     "max_tasks_per_child": int(
-                        os.getenv("WRKR_SCHEDULER_RESPAWN_PROCESSES", "100")
+                        os.environ["V_WRK_SCHEDULER_RESPAWN_PROCESSES"]
                     )
                 },
             },

@@ -34,29 +34,18 @@ def create_app():
 
     ## ----------------------------------------
 
-    app = Flask(__name__)
+    redis_uri = f"{os.environ["CACHE_URI_DRIVER"]}://:{read_secret_file("REDIS_PASSWORD")}@{os.environ["CACHE_HOST"]}:{os.environ["CACHE_PORT"]}/0"
+    db_auth_uri = (
+        f"{os.environ["DB_AUTH_URI_DRIVER"]}://{os.environ["DB_AUTH_USER"]}:{read_secret_file("DB_AUTH_PASSWORD_FILE")}@{os.environ["DB_HOST"]}:{os.environ["DB_PORT"]}/{os.environ["DB_AUTH_NAME"]}",
+    )
 
-    # redis_uri = os.getenv("REDIS_URL", "redis://localhost:6379/2"),
-    redis_password = read_secret_file("REDIS_PASSWORD")
-    redis_uri = f"redis://:{redis_password}@{os.getenv('REDIS_HOST', 'redis')}:6379/0"
+    app = Flask(__name__)
 
     app.config.update(
         DEBUG=False,
         PROPAGATE_EXCEPTIONS=False,
         SECRET_KEY=read_secret_file("FLASK_SECRET_KEY"),
         SECURITY_PASSWORD_SALT=read_secret_file("SECURITY_PASSWORD_SALT"),
-        SQLALCHEMY_DATABASE_URI=os.environ.get(
-            "DATABASE_URL",
-            "postgresql+psycopg://app_user:change_me@localhost:5432/auth_db",
-        ),
-        SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        SQLALCHEMY_ENGINE_OPTIONS={
-            "pool_size": 10,
-            "max_overflow": 20,
-            "pool_timeout": 30,
-            "pool_recycle": 1800,
-            "pool_pre_ping": True,
-        },
         # API-only: no session/basic authentication and no form-oriented features.
         # SECURITY_API_ENABLED=True,
         # SECURITY_API_ENABLED_METHODS=["token"],
@@ -92,6 +81,7 @@ def create_app():
         SECURITY_CSRF_IGNORE_UNAUTH_ENDPOINTS=True,
         SECURITY_FLASH_MESSAGES=False,
         SECURITY_LOGOUT_METHODS=["POST"],
+        ## ----------------------------------------
         SESSION_COOKIE_NAME="__Host-task_session",
         SESSION_COOKIE_DOMAIN=None,
         SESSION_COOKIE_PATH="/",
@@ -104,16 +94,23 @@ def create_app():
         REMEMBER_COOKIE_HTTPONLY=True,
         REMEMBER_COOKIE_SECURE=True,
         REMEMBER_COOKIE_SAMESITE="Strict",
+        ## ----------------------------------------
         TRUSTED_HOSTS=[
-            h.strip()
-            for h in os.getenv(
-                "TRUSTED_HOSTS", "api.home.arpa,127.0.0.1,localhost"
-            ).split(",")
-            if h.strip()
+            h.strip() for h in os.environ["TRUSTED_HOSTS"].split(",") if h.strip()
         ],
         PERMANENT_SESSION_LIFETIME=int(os.getenv("MAX_REQUEST_BYTES", "1800")),
         MAX_CONTENT_LENGTH=int(os.getenv("MAX_REQUEST_BYTES", "2000000")),
         WTF_CSRF_ENABLED=True,
+        ## ----------------------------------------
+        SQLALCHEMY_DATABASE_URI=db_auth_uri,
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        SQLALCHEMY_ENGINE_OPTIONS={
+            "pool_size": os.environ["DB_POOL_MIN_CONNECTIONS"],
+            "max_overflow": os.environ["DB_POOL_MAX_CONNECTIONS"],
+            "pool_timeout": os.environ["DB_POOL_TIMEOUT"],
+            "pool_pre_ping": True,
+        },
+        ## ----------------------------------------
         RATELIMIT_STORAGE_URI=redis_uri,
         RATELIMIT_STRATEGY=os.getenv("RATE_LIMIT_STRATEGY", "moving-window"),
         RATELIMIT_HEADERS_ENABLED=True,
@@ -158,7 +155,7 @@ def create_app():
 
     ## Create an encoder for categorical input data
     feature_encoder = FeatureEncoder(
-        encoding_filepath=os.getenv("APPB_FEATURE_ENCODING_FILE")
+        encoding_filepath=os.getenv("V_APP_FEATURE_ENCODING_FILE")
     )
     logging.warning("feature_encoder created")
 
@@ -166,14 +163,15 @@ def create_app():
 
     ## Create a wrapper for an ML model
     model_wrapper = ModelWrapper(
-        model_filepath=os.getenv("APPB_MODEL_FILE"),
-        class_names=read_env_list("APPB_MODEL_CLASS_NAMES_LIST"),
+        model_filepath=os.getenv("V_APP_MODEL_FILE"),
+        class_names=read_env_list("V_APP_MODEL_CLASS_NAMES_LIST"),
     )
     logging.warning("model_wrapper created")
 
     ## ----------------------------------------
 
-    ## Redis-backed rate limits are shared by all Gunicorn workers and API replicas.
+    ## Rate limiting uses cache service
+    ## Limits are shared by all WSGI workers
     limiter = Limiter(
         key_func=get_remote_address,
         storage_uri=redis_uri,
@@ -193,16 +191,18 @@ def create_app():
 
     ## ----------------------------------------
 
-    # Flask-Security owns the login endpoint; add a stricter login-specific limit in addition to global limits.
-    login_endpoint = app.view_functions.get("security.login")
-    if login_endpoint is not None:
+    ## The login route is handled by Flask Security
+    ## Add a stricter login-specific limit in addition to global limits
+    login_route = app.view_functions.get("security.login")
+    if login_route is not None:
         app.view_functions["security.login"] = limiter.limit(
-            os.getenv("RATE_LIMIT_LOGIN", "5 per minute")
-        )(login_endpoint)
+            os.environ["V_RATE_LIMIT_LOGIN_ROUTE"]
+        )(login_route)
 
     ## ----------------------------------------
 
-    # Trust exactly one proxy hop: Nginx is the only service on the API's edge network.
+    ## Trust exactly one proxy hop from the WSGI workers
+    ## Proxy service is the only service on the API's edge network
     app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1)
 
     ## ----------------------------------------

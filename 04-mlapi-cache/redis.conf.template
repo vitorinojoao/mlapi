@@ -2,9 +2,9 @@
 
 ## Network and security
 bind 0.0.0.0
-port ${ARG_REDIS_PORT}
+port ${ARG_CACHE_PORT}
 protected-mode yes
-requirepass ${ARG_REDIS_PASSWORD}
+requirepass ${ARG_CACHE_PASSWORD}
 timeout 0
 tcp-keepalive 300
 
