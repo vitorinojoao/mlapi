@@ -34,7 +34,7 @@ def create_app():
 
     ## ----------------------------------------
 
-    redis_uri = f"{os.environ["CACHE_URI_DRIVER"]}://:{read_secret_file("REDIS_PASSWORD")}@{os.environ["CACHE_HOST"]}:{os.environ["CACHE_PORT"]}/0"
+    redis_uri = f"{os.environ["CACHE_URI_DRIVER"]}://:{read_secret_file("CACHE_PASSWORD_FILE")}@{os.environ["CACHE_HOST"]}:{os.environ["CACHE_PORT"]}/0"
     db_auth_uri = (
         f"{os.environ["DB_AUTH_URI_DRIVER"]}://{os.environ["DB_AUTH_USER"]}:{read_secret_file("DB_AUTH_PASSWORD_FILE")}@{os.environ["DB_HOST"]}:{os.environ["DB_PORT"]}/{os.environ["DB_AUTH_NAME"]}",
     )
@@ -44,8 +44,8 @@ def create_app():
     app.config.update(
         DEBUG=False,
         PROPAGATE_EXCEPTIONS=False,
-        SECRET_KEY=read_secret_file("FLASK_SECRET_KEY"),
-        SECURITY_PASSWORD_SALT=read_secret_file("SECURITY_PASSWORD_SALT"),
+        SECRET_KEY=read_secret_file("SECURITY_SECRET_KEY_FILE"),
+        SECURITY_PASSWORD_SALT=read_secret_file("SECURITY_PASSWORD_SALT_FILE"),
         # API-only: no session/basic authentication and no form-oriented features.
         # SECURITY_API_ENABLED=True,
         # SECURITY_API_ENABLED_METHODS=["token"],

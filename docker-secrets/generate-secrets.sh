@@ -4,9 +4,11 @@ umask 077
 
 ## Manually defined list of secret files
 SECRETS=(
-    "cache_password"
+    "app_secret_key"
+    "app_password_salt"
     "db_auth_password"
     "db_data_password"
+    "cache_password"
 )
 
 echo -e "\nChecking secret files...\n"

@@ -1,7 +1,7 @@
 ## requirements.txt
 
 ## PostgreSQL database connection
-psycopg[binary]==3.*
+psycopg[binary,pool]==3.*
 
 ## APScheduler dependency
 apscheduler==3.*

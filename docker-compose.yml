@@ -26,6 +26,10 @@ volumes:
 
 secrets:
   ## Generated secret files for sensitive variables
+  app_secret_key:
+    file: ./docker-secrets/app_secret_key
+  app_password_salt:
+    file: ./docker-secrets/app_password_salt
   db_auth_password:
     file: ./docker-secrets/db_auth_password
   db_data_password:
@@ -67,10 +71,10 @@ services:
       CACHE_URI_DRIVER: "redis"
       CACHE_PASSWORD_FILE: /run/secrets/cache_password
       ## Security configuration
+      SECURITY_SECRET_KEY_FILE: /run/secrets/app_secret_key
+      SECURITY_PASSWORD_SALT_FILE: /run/secrets/app_password_salt
       SECURITY_MAX_CONTENT_LENGTH: ${DOTENV_INBOUND_MAX_BODY_BYTES:?Set DOTENV_INBOUND_MAX_BODY_BYTES in .env}
       SECURITY_TRUSTED_HOSTS: localhost,127.0.0.1,${DOTENV_INBOUND_DOMAIN:?Set DOTENV_INBOUND_DOMAIN in .env},${DOTENV_INBOUND_IP:?Set DOTENV_INBOUND_IP in .env}
-      SECURITY_SECRET_KEY_FILE: /run/secrets/flask_secret_key
-      SECURITY_PASSWORD_SALT_FILE: /run/secrets/security_password_salt
       SECURITY_PERMANENT_SESSION_LIFETIME: 2592000
       SECURITY_TOKEN_TTL_SECONDS: 900
       SECURITY_PASSWORD_LENGTH_MIN: 16
@@ -95,6 +99,8 @@ services:
       V_APP_MODEL_FILE: ./resources/ml_model_for_light_tasks.joblib
       V_APP_MODEL_CLASS_NAMES_LIST: "[]"
     secrets:
+      - app_secret_key
+      - app_password_salt
       - db_auth_password
       - db_data_password
     init: true
