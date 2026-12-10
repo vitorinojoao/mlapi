@@ -99,15 +99,19 @@ class User(db_auth.Model):
 ## ----------------------------------------
 
 
-## Flask Security with SQLAlchemyUserDatastore
-def create_security(app):
+## Flask Security using SQLAlchemyUserDatastore
+def create_security(app, security_with_cookies):
+
+    if security_with_cookies:
+        from flask_wtf.csrf import CSRFProtect
+
+        csrf = CSRFProtect()
+        csrf.init_app(app)
 
     db_auth.init_app(app)
-
     udstore_auth = SQLAlchemyUserDatastore(db_auth, User, Role)
 
     security = Security()
-
     security.init_app(app, udstore_auth)
 
     @security.unauthn_handler

@@ -6,12 +6,14 @@ gunicorn==23.*
 ## PostgreSQL database connection
 psycopg[binary,pool]==3.*
 
-## Flask app dependencies
+## Flask with limiter and security extensions
 flask==3.*
+flask-limiter[redis]==4.*
+flask-wtf==1.*
 flask-security==5.*
 flask-sqlalchemy==3.*
-flask-limiter[redis]==4.*
-argon2-cffi==25.*
+argon2-cffi==25.1.*
+zxcvbn==4.5.*
 
 ## Custom dependencies
 numpy==2.*

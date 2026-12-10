@@ -1,10 +1,10 @@
 ## requirements.txt
 
+## APScheduler library
+apscheduler==3.*
+
 ## PostgreSQL database connection
 psycopg[binary,pool]==3.*
-
-## APScheduler dependency
-apscheduler==3.*
 
 ## Custom dependencies
 numpy==2.*

@@ -46,7 +46,7 @@ services:
     build:
       context: ./01-mlapi-app
       args:
-        APP_PORT: ${DOTENV_APP_PORT:?Set DOTENV_APP_PORT in .env}
+        ARG_APP_PORT: ${DOTENV_APP_PORT:?Set DOTENV_APP_PORT in .env}
         ARG_APP_WORKERS: 3
         ARG_APP_TIMEOUT: 30
         ARG_APP_GRACEFUL: 10
@@ -54,7 +54,7 @@ services:
       ## DB_AUTH and DB_DATA adapters configuration
       DB_HOST: db-service
       DB_PORT: ${DOTENV_DB_PORT:?Set DOTENV_DB_PORT in .env}
-      DB_AUTH_URI_DRIVER: "postgresql+psycopg"
+      DB_AUTH_URI_DRIVER: postgresql+psycopg
       DB_AUTH_NAME: ${DOTENV_DB_AUTH_NAME:?Set DOTENV_DB_AUTH_NAME in .env}
       DB_AUTH_USER: ${DOTENV_DB_AUTH_USER:?Set DOTENV_DB_AUTH_USER in .env}
       DB_AUTH_PASSWORD_FILE: /run/secrets/db_auth_password
@@ -68,33 +68,36 @@ services:
       ## Cache configuration
       CACHE_HOST: cache-service
       CACHE_PORT: ${DOTENV_CACHE_PORT:?Set DOTENV_CACHE_PORT in .env}
-      CACHE_URI_DRIVER: "redis"
+      CACHE_URI_DRIVER: redis
       CACHE_PASSWORD_FILE: /run/secrets/cache_password
-      ## Security configuration
-      SECURITY_SECRET_KEY_FILE: /run/secrets/app_secret_key
-      SECURITY_PASSWORD_SALT_FILE: /run/secrets/app_password_salt
-      SECURITY_MAX_CONTENT_LENGTH: ${DOTENV_INBOUND_MAX_BODY_BYTES:?Set DOTENV_INBOUND_MAX_BODY_BYTES in .env}
-      SECURITY_TRUSTED_HOSTS: localhost,127.0.0.1,${DOTENV_INBOUND_DOMAIN:?Set DOTENV_INBOUND_DOMAIN in .env},${DOTENV_INBOUND_IP:?Set DOTENV_INBOUND_IP in .env}
-      SECURITY_PERMANENT_SESSION_LIFETIME: 2592000
-      SECURITY_TOKEN_TTL_SECONDS: 900
+      ## Global Security configuration
+      SECURITY_PASSWORD_HASH: argon2
+      SECURITY_PASSWORD_COMPLEXITY_CHECKER: zxcvbn
       SECURITY_PASSWORD_LENGTH_MIN: 16
-      SECURITY_PASSWORD_LENGTH_MAX: 128
       SECURITY_ZXCVBN_MINIMUM_SCORE: 3
-      ## Global rate limiting configuration
+      SECURITY_PASSWORD_SALT_FILE: /run/secrets/app_password_salt
+      SECURITY_SECRET_KEY_FILE: /run/secrets/app_secret_key
+      ## Custom Security configuration
+      SECURITY_TOKEN_SECONDS: ${DOTENV_SECURITY_TOKEN_SECONDS:?Set DOTENV_SECURITY_TOKEN_SECONDS in .env}
+      SECURITY_SESSION_COOKIE_SECONDS: ${DOTENV_SECURITY_SESSION_COOKIE_SECONDS:?Set DOTENV_SECURITY_SESSION_COOKIE_SECONDS in .env}
+      SECURITY_REMEMBER_COOKIE_SECONDS: ${DOTENV_SECURITY_REMEMBER_COOKIE_SECONDS:?Set DOTENV_SECURITY_REMEMBER_COOKIE_SECONDS in .env}
+      SECURITY_MAX_BODY_BYTES: ${DOTENV_INBOUND_MAX_BODY_BYTES:?Set DOTENV_INBOUND_MAX_BODY_BYTES in .env}
+      SECURITY_TRUSTED_HOSTS: localhost,127.0.0.1,${DOTENV_INBOUND_DOMAIN:?Set DOTENV_INBOUND_DOMAIN in .env},${DOTENV_INBOUND_IP:?Set DOTENV_INBOUND_IP in .env}
+      ## Global Rate Limiting configuration
       RATE_LIMIT_ENABLED: true
       RATE_LIMIT_HEADERS_ENABLED: false
       RATE_LIMIT_KEY_PREFIX: app-service
       RATE_LIMIT_STRATEGY: moving-window
-      RATE_LIMIT_DEFAULT: "120 per minute"
-      RATE_LIMIT_META: "60 per minute"
-      ## Custom rate limiting configuration
-      V_RATE_LIMIT_LOGIN_ROUTE: "10 per minute"
-      # V_RATE_LIMIT_AUTH_ADMIN_BLUEPRINT: "60 per minute"
-      # V_RATE_LIMIT_AUTH_BLUEPRINT: "60 per minute"
-      # V_RATE_LIMIT_MODEL_BLUEPRINT: "60 per minute"
-      # V_RATE_LIMIT_TASKS_BLUEPRINT: "60 per minute"
-      # V_RATE_LIMIT_TASKS_MANAGER_BLUEPRINT: "60 per minute"
-      ## Custom app configuration
+      RATE_LIMIT_DEFAULT: "180 per minute"
+      RATE_LIMIT_META: "30 per minute"
+      ## Custom Rate Limiting configuration
+      RATE_LIMIT_LOGIN_ROUTE: "10 per minute"
+      RATE_LIMIT_AUTH_ADMIN_BLUEPRINT: "30 per minute"
+      RATE_LIMIT_AUTH_BLUEPRINT: "30 per minute"
+      RATE_LIMIT_MODEL_BLUEPRINT: "180 per minute"
+      RATE_LIMIT_TASKS_BLUEPRINT: "180 per minute"
+      RATE_LIMIT_TASKS_MANAGER_BLUEPRINT: "30 per minute"
+      ## Custom app environmental variables
       V_APP_FEATURE_ENCODING_FILE: ./resources/categorical_feature_encoding.csv
       V_APP_MODEL_FILE: ./resources/ml_model_for_light_tasks.joblib
       V_APP_MODEL_CLASS_NAMES_LIST: "[]"
@@ -116,7 +119,7 @@ services:
     cap_drop: [ ALL ]
     security_opt: [ no-new-privileges:true ]
     healthcheck:
-      test: [ "CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['APP_PORT']}/health\", timeout=5)" ]
+      test: [ "CMD", "python", "-c", "import os, urllib.request; urllib.request.urlopen(f\"http://127.0.0.1:{os.environ['ARG_APP_PORT']}/health\", timeout=5)" ]
       start_period: 60s
       start_interval: 5s
       interval: 60s
@@ -154,7 +157,7 @@ services:
       DB_POOL_MAX_CONNECTIONS: 10
       DB_POOL_WORKERS: 2
       DB_POOL_TIMEOUT: 20
-      ## Custom workers configuration
+      ## Custom workers environmental variables
       V_WRK_MODEL_FILE: ./resources/ml_model_for_heavy_tasks.joblib
       V_WRK_MODEL_CLASS_NAMES_LIST: "[]"
       V_WRK_SCHEDULER_MAX_THREADS: 10

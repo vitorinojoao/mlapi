@@ -17,8 +17,6 @@ def start_workers():
     ## Main function that is called by the entrypoint "run-workers.py"
     logging.warning("entrypoint")
 
-    ## ----------------------------------------
-
     ## Create an adapter for the DB_DATA connection pool
     db_adapter = DBAdapter(
         db_host=os.environ["DB_HOST"],
@@ -41,8 +39,6 @@ def start_workers():
         output_results_time_to_live=os.environ["V_WRK_OUTPUT_RESULTS_TIME_TO_LIVE"],
     )
     logging.warning("db_adapter created")
-
-    ## ----------------------------------------
 
     ## Create a wrapper for an ML model
     model_wrapper = ModelWrapper(
